@@ -58,11 +58,19 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
 #togs label{display:flex;gap:8px;padding:6px 0}
 #togs input{width:auto}
 #warn:not(:empty){background:var(--card);border-radius:16px;padding:8px 14px;margin-top:12px}
+body{font-variant-numeric:tabular-nums}
+input,select,button{min-height:44px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+#fresh,#theme,.hero button{min-height:36px}
+#theme{border-radius:99px;padding:4px 14px;margin-bottom:10px;font-size:.85rem}
+.hero{box-shadow:0 10px 30px #1c2a7a40}
+.hero h1{font-size:2.8rem;letter-spacing:-.5px}
+.sec{box-shadow:0 2px 10px #0000000d}
 </style>
 </head>
 <body>
 <main>
-<button id="fresh" type="button">↻ ريفرش</button>
+<div class="row"><button id="fresh" type="button">↻ ريفرش</button><button id="theme" type="button" class="tbtn">🌓 السمة</button></div>
 <header class="hero"><nav><button id="prev">السابق</button><strong id="month"></strong><button id="next">التالي</button></nav>
 <h1 id="total">…</h1><details style="text-align:center"><summary>التفاصيل</summary><div id="lim"></div></details></header>
 <div class="form">
@@ -175,6 +183,14 @@ reset();
 $('date').onchange=()=>picked=true;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!picked&&!editing)$('date').value=iso(new Date())});
 window.addEventListener('pageshow',reset);
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+function setTh(t,save){document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='dark'?'#0d1124':'#1c2a7a');
+  $('theme').textContent=t==='dark'?'☀️ سمة فاتحة':'🌙 سمة داكنة';
+  if(save)try{localStorage.setItem('m-theme',t)}catch(e){}}
+try{const t=localStorage.getItem('m-theme');if(t==='dark'||t==='light')setTh(t)}catch(e){}
+if(!document.documentElement.dataset.theme)setTh(isDark()?'dark':'light');
+$('theme').onclick=()=>setTh(isDark()?'light':'dark',true);
 $('fresh').onclick=()=>{reset();$('msg').textContent='';view=iso(new Date()).slice(0,7);load()};
 
 function render(items){
@@ -190,7 +206,7 @@ function render(items){
   const by={};items.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);
   $('sum').replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
     const w=el('div'),r=el('div',null,'row'),b=el('div',null,'bar'),i=el('i');
-    r.append(el('span',(ICON[c]||'📌')+' '+c),el('span',money(v)));i.style.width=v/total*100+'%';b.append(i);w.append(r,b);return w}));
+    r.append(el('span',(ICON[c]||'📌')+' '+c),el('span',money(v)+(total?' · '+ar(Math.round(v/total*100))+'٪':'')));i.style.width=v/total*100+'%';b.append(i);w.append(r,b);return w}));
   $('list').replaceChildren(...items.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{
     const r=el('div',null,'row item'),t=el('span',(ICON[x.cat]||'📌')+' '+x.cat+(x.note?'، '+x.note:'')),d=el('button','امسح');
     t.append(el('br'),el('small',x.date+(x.method?' | '+x.method:'')));
